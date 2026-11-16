@@ -7,6 +7,7 @@ final class Toast {
     private var work: DispatchWorkItem?
 
     func show(_ text: String) {
+        announce(text + " " + String(localized: "· pas gardé dans Drawer"))
         let p = panel ?? {
             let p = NSPanel(contentRect: .zero, styleMask: [.nonactivatingPanel, .borderless],
                             backing: .buffered, defer: false)

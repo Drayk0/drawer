@@ -32,7 +32,9 @@ struct PanelView: View {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 15, weight: .medium))
                 .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
             TextField("Rechercher", text: $model.query)
+                .accessibilityLabel("Rechercher") // l'invite seule n'est pas lue comme un nom de champ
                 .textFieldStyle(.plain)
                 .font(.system(size: 17))
                 .focused($focused)
@@ -72,12 +74,23 @@ struct PanelView: View {
                                     }
                                 }
                                 .contextMenu { menu(model.marked.contains(c.id) ? model.chosen(in: items) : [c]) }
+                                // VoiceOver : une ligne = un bouton avec son état ; l'activer colle, le reste est en actions.
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel(c.spoken)
+                                .accessibilityValue(c.pinned ? Text("Épinglé") : Text(verbatim: ""))
+                                .accessibilityAddTraits(model.isHighlighted(c, in: items) ? [.isButton, .isSelected] : .isButton)
+                                .accessibilityAction { model.paste([c], false) }
+                                .accessibilityAction(named: Text("Copier")) { model.copy([c]) }
+                                .accessibilityAction(named: Text(c.pinned ? "Désépingler" : "Épingler")) { model.togglePin([c]) }
+                                .accessibilityAction(named: Text("Supprimer")) { model.delete([c]) }
                         }
                     }
                     .padding(8)
                 }
                 .onChange(of: model.selection) { _, id in
                     if let id { proxy.scrollTo(id) }
+                    // Les flèches déplacent la sélection sans déplacer VoiceOver : on lui dit ce qui est choisi.
+                    if let c = items.first(where: { $0.id == id }) { announce(c.spoken) }
                 }
                 .onChange(of: model.filter) { if let f = items.first { proxy.scrollTo(f.id, anchor: .top) } }
                 .onChange(of: model.focusToken) { if let f = items.first { proxy.scrollTo(f.id, anchor: .top) } }
@@ -151,6 +164,8 @@ private struct FilterBar: View {
                     }
                     .contentShape(Capsule())
                     .onTapGesture { filter = f }
+                    .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+                    .accessibilityAction { filter = f }
             }
         }
         .padding(2)
@@ -306,6 +321,7 @@ private struct Preview: View {
         case .image:
             if let n = c.image, let img = store.thumb(n, max: 900) {
                 Image(nsImage: img).resizable().scaledToFit()
+                    .accessibilityLabel(c.spoken)
                     .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                     .shadow(color: .black.opacity(0.12), radius: 6, y: 2)
                     .padding(18)
@@ -333,7 +349,7 @@ private struct Preview: View {
 
     private func meta(_ c: Clip) -> some View {
         HStack(spacing: 6) {
-            AppIcon(image: store.icon(for: c.appID)).frame(width: 14, height: 14)
+            AppIcon(image: store.icon(for: c.appID)).frame(width: 14, height: 14).accessibilityHidden(true) // le nom de l'appli suit
             let parts = [c.appName, relative(c.last), exact(c.last)].compactMap { $0 }
             let count = c.count > 1 ? [String(localized: "copié \(c.count) fois")] : []
             ViewThatFits(in: .horizontal) { // faute de place, « copié n fois » cède avant la date
@@ -359,6 +375,26 @@ private struct Preview: View {
         case .link: return nil
         }
     }
+}
+
+// MARK: VoiceOver
+
+extension Clip {
+    /// Ce que VoiceOver lit pour un élément.
+    var spoken: String {
+        switch kind {
+        case .text, .link: return oneLine(String((text ?? "").prefix(200)))
+        case .image: return [String(localized: "Image"), firstLine(ocr)].compactMap { $0 }.joined(separator: ", ")
+        case .file: return (files ?? []).map { ($0 as NSString).lastPathComponent }.joined(separator: ", ")
+        }
+    }
+}
+
+/// Fait dire un message à VoiceOver (changement de sélection, « Supprimé », copie non gardée).
+func announce(_ text: String) {
+    guard NSWorkspace.shared.isVoiceOverEnabled, let app = NSApp else { return }
+    NSAccessibility.post(element: app.keyWindow ?? app, notification: .announcementRequested,
+                         userInfo: [.announcement: text, .priority: NSAccessibilityPriorityLevel.high.rawValue])
 }
 
 // MARK: Petits formats

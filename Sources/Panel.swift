@@ -105,6 +105,7 @@ final class PanelModel: ObservableObject {
     func say(_ text: String, undo: Bool = false) {
         let n = Notice(text: text, undo: undo)
         notice = n
+        announce(text)
         noticeWork?.cancel()
         let w = DispatchWorkItem { [weak self] in if self?.notice?.id == n.id { self?.notice = nil } }
         noticeWork = w

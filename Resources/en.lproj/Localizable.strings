@@ -12,6 +12,7 @@
 "Coller sans mise en forme" = "Paste as Plain Text";
 "Épingler" = "Pin";
 "Désépingler" = "Unpin";
+"Épinglé" = "Pinned";
 "Supprimer" = "Delete";
 "Annuler" = "Cancel";
 "undo.hint" = "Undo";

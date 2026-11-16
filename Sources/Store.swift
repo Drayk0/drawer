@@ -54,14 +54,19 @@ final class Store: ObservableObject {
     var ignoredApps: Set<String> = []
     static let pinLimit = 50
     static let maxText = 1_000_000          // caractères
-    static let maxImageBytes = 50_000_000   // 50 Mo
-    var onTooBig: (String) -> Void = { _ in }
+    static let maxImageBytes = 50_000_000   // 50 Mo, pour le PNG gardé
+    static let maxRTFBytes = 2_000_000      // au-delà, seul le texte brut est gardé
+    /// Une copie n'a pas pu être gardée (trop grosse, disque plein) : le message à montrer.
+    var onNotKept: (String) -> Void = { _ in }
     /// Dernières suppressions, pour ⌘Z. Leurs images restent sur le disque tant qu'on peut les rétablir.
     private var trash: [[(at: Int, clip: Clip)]] = []
     let dir: URL
     private var file: URL { dir.appendingPathComponent("items.json") }
     private var lastChange = NSPasteboard.general.changeCount
     private var timer: Timer?
+    private var saveWork: DispatchWorkItem?
+    private let disk = DispatchQueue(label: "drawer.save", qos: .utility)
+    private var saveFailed = false
     private let thumbs = NSCache<NSString, NSImage>()
     private var icons: [String: NSImage] = [:]
 
@@ -116,15 +121,21 @@ final class Store: ObservableObject {
             return Clip(kind: .file, files: urls.map(\.path), first: now, last: now)
         }
         if let s = pb.string(forType: .string), !s.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            guard s.count <= Store.maxText else { onTooBig(String(localized: "Texte de plus d'un million de caractères")); return nil }
-            return Clip(kind: Clip.kind(forText: s), text: s, rtf: pb.data(forType: .rtf), first: now, last: now)
+            guard s.utf16.count <= Store.maxText else { onNotKept(String(localized: "Texte de plus d'un million de caractères")); return nil }
+            let rtf = pb.data(forType: .rtf).flatMap { $0.count <= Store.maxRTFBytes ? $0 : nil }
+            return Clip(kind: Clip.kind(forText: s), text: s, rtf: rtf, first: now, last: now)
         }
         if let data = pb.data(forType: .png) ?? pb.data(forType: .tiff) {
-            guard data.count <= Store.maxImageBytes else { onTooBig(String(localized: "Image de plus de 50 Mo")); return nil }
-        }
-        if let data = pb.data(forType: .png) ?? pb.data(forType: .tiff),
-           let rep = NSBitmapImageRep(data: data),
-           let png = rep.representation(using: .png, properties: [:]) {
+            // Un TIFF brut pèse bien plus que le PNG qu'on garde : la limite porte sur le PNG.
+            // shortcut: conversion en PNG sur le fil principal (un TIFF de 200 Mo fige une seconde ou deux), à passer en arrière-plan si ça gêne.
+            guard data.count <= 4 * Store.maxImageBytes,
+                  let rep = NSBitmapImageRep(data: data),
+                  let png = rep.representation(using: .png, properties: [:])
+            else {
+                if data.count > 4 * Store.maxImageBytes { onNotKept(String(localized: "Image de plus de 50 Mo")) }
+                return nil
+            }
+            guard png.count <= Store.maxImageBytes else { onNotKept(String(localized: "Image de plus de 50 Mo")); return nil }
             let name = SHA256.hash(data: png).prefix(16).map { String(format: "%02x", $0) }.joined() + ".png"
             let url = imageURL(name)
             if !FileManager.default.fileExists(atPath: url.path) {
@@ -191,7 +202,8 @@ final class Store: ObservableObject {
     func undoRemove() -> [Clip] {
         guard let batch = trash.popLast() else { return [] }
         var back: [Clip] = []
-        for (at, c) in batch where !clips.contains(where: { $0.key == c.key }) {
+        for (at, var c) in batch where !clips.contains(where: { $0.key == c.key }) {
+            if c.pinned, clips.filter(\.pinned).count >= Store.pinLimit { c.pinned = false }
             clips.insert(c, at: min(at, clips.count))
             back.append(c)
         }
@@ -206,15 +218,21 @@ final class Store: ObservableObject {
         save()
     }
 
+    /// Vide aussi ce que ⌘Z pouvait encore rétablir : « vider » ne doit rien laisser de récupérable.
     func clearUnpinned() {
-        let gone = clips.filter { !$0.pinned }
+        let gone = clips.filter { !$0.pinned } + trash.joined().map(\.clip)
+        trash = []
         clips.removeAll { !$0.pinned }
         gone.forEach(deleteFile)
         save()
     }
 
     /// Met l'élément dans le presse-papiers (sans le compter comme une nouvelle copie) et le remonte en tête.
-    func write(_ c: Clip, plain: Bool) {
+    /// Faux si son image n'est plus sur le disque : le presse-papiers est alors laissé tel quel.
+    @discardableResult
+    func write(_ c: Clip, plain: Bool) -> Bool {
+        let img = c.kind == .image ? c.image.flatMap { NSImage(contentsOf: imageURL($0)) } : nil
+        if c.kind == .image, img == nil { return false }
         let pb = NSPasteboard.general
         pb.clearContents()
         switch c.kind {
@@ -222,7 +240,7 @@ final class Store: ObservableObject {
             if !plain, let rtf = c.rtf { pb.setData(rtf, forType: .rtf) }
             pb.setString(c.text ?? "", forType: .string)
         case .image:
-            if let n = c.image, let img = NSImage(contentsOf: imageURL(n)) { pb.writeObjects([img]) }
+            if let img { pb.writeObjects([img]) }
         case .file:
             let files = c.files ?? []
             if plain { pb.setString(files.joined(separator: "\n"), forType: .string) }
@@ -235,23 +253,28 @@ final class Store: ObservableObject {
             clips.insert(moved, at: 0)
             save()
         }
+        return true
     }
 
     /// Plusieurs éléments d'un coup : les fichiers ensemble, les images ensemble, sinon les textes à la suite.
-    func write(_ cs: [Clip], plain: Bool) {
-        guard cs.count > 1 else { if let c = cs.first { write(c, plain: plain) }; return }
+    @discardableResult
+    func write(_ cs: [Clip], plain: Bool) -> Bool {
+        guard cs.count > 1 else { return cs.first.map { write($0, plain: plain) } ?? false }
+        let images = cs.allSatisfy { $0.kind == .image } ? cs.compactMap { $0.image.flatMap { NSImage(contentsOf: imageURL($0)) } } : []
+        if cs.allSatisfy({ $0.kind == .image }), images.isEmpty { return false }
         let pb = NSPasteboard.general
         pb.clearContents()
         if !plain, cs.allSatisfy({ $0.kind == .file }) {
             pb.writeObjects(cs.flatMap { $0.files ?? [] }.map { URL(fileURLWithPath: $0) as NSURL })
-        } else if cs.allSatisfy({ $0.kind == .image }) {
-            pb.writeObjects(cs.compactMap { $0.image.flatMap { NSImage(contentsOf: imageURL($0)) } })
+        } else if !images.isEmpty {
+            pb.writeObjects(images)
         } else {
             // shortcut: les images mêlées à du texte sont laissées de côté (un collage ne garde pas les deux partout)
             pb.setString(cs.compactMap { $0.kind == .file ? $0.files?.joined(separator: "\n") : $0.text }
                 .joined(separator: "\n"), forType: .string)
         }
         lastChange = pb.changeCount
+        return true
     }
 
     // MARK: Fichiers
@@ -275,21 +298,45 @@ final class Store: ObservableObject {
     }
 
     private func load() {
-        guard let data = try? Data(contentsOf: file) else { return }
+        guard FileManager.default.fileExists(atPath: file.path) else { return }
         do {
-            clips = try JSONDecoder().decode([Clip].self, from: data)
+            // Fichier présent mais illisible (droits, disque) : mis de côté lui aussi, jamais écrasé.
+            clips = try JSONDecoder().decode([Clip].self, from: Data(contentsOf: file))
             removeOrphans() // seulement si l'historique a bien été lu
         } catch {
-            // On met le fichier de côté au lieu de l'écraser à la prochaine sauvegarde.
-            let aside = dir.appendingPathComponent("items-illisible-\(Int(Date().timeIntervalSince1970)).json")
-            try? FileManager.default.moveItem(at: file, to: aside)
+            // On met le fichier et ses images de côté, au lieu d'écraser l'un et de nettoyer les autres.
+            let fm = FileManager.default, stamp = Int(Date().timeIntervalSince1970), images = dir.appendingPathComponent("images")
+            try? fm.moveItem(at: file, to: dir.appendingPathComponent("items-illisible-\(stamp).json"))
+            try? fm.moveItem(at: images, to: dir.appendingPathComponent("images-illisible-\(stamp)"))
+            try? fm.createDirectory(at: images, withIntermediateDirectories: true)
             NSLog("Drawer: historique illisible, mis de côté: \(error)")
         }
     }
 
+    /// Écritures regroupées et hors du fil principal : tout l'historique est ré-encodé à chaque fois.
     private func save() {
-        do { try JSONEncoder().encode(clips).write(to: file, options: .atomic) }
-        catch { NSLog("Drawer: sauvegarde impossible: \(error)") }
+        saveWork?.cancel()
+        let w = DispatchWorkItem { [weak self] in self?.flush(wait: false) }
+        saveWork = w
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: w)
+    }
+
+    /// Écrit l'historique sans attendre le regroupement. `wait` : ne rend la main qu'une fois le fichier écrit (à la fermeture).
+    func flush(wait: Bool = true) {
+        saveWork?.cancel()
+        saveWork = nil
+        let snapshot = clips, file = file
+        let job = { [weak self] in
+            var failed = false
+            do { try JSONEncoder().encode(snapshot).write(to: file, options: .atomic) }
+            catch { failed = true; NSLog("Drawer: sauvegarde impossible: \(error)") }
+            DispatchQueue.main.async {
+                guard let self, self.saveFailed != failed else { return }
+                self.saveFailed = failed // un seul message par panne, pas un par copie
+                if failed { self.onNotKept(String(localized: "Sauvegarde impossible")) }
+            }
+        }
+        if wait { disk.sync(execute: job) } else { disk.async(execute: job) }
     }
 
     // MARK: Images et icônes
@@ -324,14 +371,14 @@ final class Store: ObservableObject {
               let cg = NSImage(contentsOf: imageURL(n))?.cgImage(forProposedRect: nil, context: nil, hints: nil)
         else { return }
         let id = c.id
-        DispatchQueue.global(qos: .utility).async {
+        DispatchQueue.global(qos: .utility).async { [weak self] in
             let req = VNRecognizeTextRequest()
             req.recognitionLanguages = ["fr-FR", "en-US"]
             req.usesLanguageCorrection = true
             try? VNImageRequestHandler(cgImage: cg).perform([req])
             let text = (req.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n")
             guard !text.isEmpty else { return }
-            DispatchQueue.main.async { [weak self] in
+            DispatchQueue.main.async {
                 guard let self, let i = self.clips.firstIndex(where: { $0.id == id }) else { return }
                 self.clips[i].ocr = text
                 self.save()

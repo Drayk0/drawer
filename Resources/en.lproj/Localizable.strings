@@ -31,6 +31,8 @@
 "Texte de plus d'un million de caractères" = "Text over a million characters";
 "Image de plus de 50 Mo" = "Image over 50 MB";
 "· pas gardé dans Drawer" = "· not kept in Drawer";
+"Sauvegarde impossible" = "Could not save";
+"Image introuvable" = "Image not found";
 
 /* Menu */
 "Ouvrir le tiroir" = "Open Drawer";
@@ -70,6 +72,11 @@
 "Ignorer" = "Ignore";
 "Icône dans la barre des menus" = "Show in menu bar";
 "Rouvrez Drawer pour revenir ici." = "Open Drawer again to come back here.";
+"Mises à jour" = "Updates";
+"Me prévenir" = "Notify me";
+"Ne pas vérifier" = "Don't check";
+"Version %@ disponible…" = "Version %@ Available…";
+"La version %@ est disponible." = "Version %@ is available.";
 "Effacer %lld éléments ?" = "Delete %lld items?";
 "Effacer 1 élément ?" = "Delete 1 item?";
 "Effacer" = "Delete";

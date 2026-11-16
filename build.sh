@@ -23,7 +23,11 @@ fi
 cp build/Drawer.icns "$APP/Contents/Resources/"
 
 # Signature stable si un certificat « Apple Development » existe (l’accessibilité survit aux mises à jour), sinon ad hoc.
-ID=$(security find-identity -v -p codesigning | grep -q "Apple Development" && echo "Apple Development" || echo -)
+# (`echo -` n'écrit rien en zsh, et `grep -q` peut faire échouer le tube sous pipefail.)
+ID=-
+if security find-identity -v -p codesigning 2>/dev/null | grep "Apple Development" >/dev/null; then
+  ID="Apple Development"
+fi
 codesign --force --options runtime --sign "$ID" "$APP"
 
 if [[ "${1:-}" == "--install" ]]; then

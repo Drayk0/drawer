@@ -2,7 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>CFBundleIdentifier</key><string>app.drawer</string>
+	<key>CFBundleIdentifier</key><string>io.github.drayk0.drawer</string>
 	<key>CFBundleName</key><string>Drawer</string>
 	<key>CFBundleDisplayName</key><string>Drawer</string>
 	<key>CFBundleExecutable</key><string>Drawer</string>

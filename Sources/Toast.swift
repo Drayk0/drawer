@@ -22,7 +22,8 @@ final class Toast {
         let host = NSHostingView(rootView: ToastView(text: text))
         host.frame.size = host.fittingSize
         p.contentView = host
-        let screen = NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) } ?? NSScreen.main!
+        guard let screen = NSScreen.screens.first(where: { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) }) ?? NSScreen.main
+        else { return } // aucun écran (capot fermé)
         let vf = screen.visibleFrame
         p.setFrame(NSRect(x: vf.midX - host.frame.width / 2, y: vf.maxY - host.frame.height - 12,
                           width: host.frame.width, height: host.frame.height), display: true)

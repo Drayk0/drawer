@@ -6,6 +6,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let store = Store()
     lazy var prefs = Prefs(store: store)
     private let toast = Toast()
+    private let updates = Updates()
     lazy var controller = PanelController(store: store)
     private var status: NSStatusItem!
     private var hotKey: HotKey!
@@ -14,7 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationDidFinishLaunching(_ n: Notification) {
         _ = prefs // réglages appliqués avant le premier tri de l'historique
-        store.onTooBig = { [toast] in toast.show($0) }
+        store.onNotKept = { [toast] in toast.show($0) }
         store.start()
         _ = controller
         hotKey = HotKey { [weak self] in
@@ -30,6 +31,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         status.menu = menu
         status.isVisible = prefs.showIcon
         prefs.onIcon = { [weak self] on in self?.status.isVisible = on }
+        updates.start()
+        updates.enabled = prefs.updates != "off"
+        prefs.onUpdates = { [updates] in updates.enabled = $0 != "off" }
 
         let d = UserDefaults.standard
         if !d.bool(forKey: "setupDone") {
@@ -38,6 +42,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             controller.askAccessibility()
         }
     }
+
+    func applicationWillTerminate(_ n: Notification) { store.flush() } // la dernière écriture peut encore attendre
 
     // Rouvrir Drawer (Finder, Spotlight) : les réglages si l'icône est masquée, sinon le panneau.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -48,6 +54,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // Menu reconstruit à chaque ouverture : les coches restent justes.
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
+        if let v = updates.available {
+            let i = NSMenuItem(title: String(localized: "Version \(v) disponible…"), action: #selector(Updates.openPage), keyEquivalent: "")
+            i.target = updates
+            menu.addItem(i)
+            menu.addItem(.separator())
+        }
         let sc = shortcut.current
         let open = item(String(localized: "Ouvrir le tiroir"), #selector(openPanel), key: sc.key.count == 1 ? sc.key.lowercased() : "")
         open.keyEquivalentModifierMask = sc.flags

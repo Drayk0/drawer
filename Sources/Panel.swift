@@ -23,6 +23,7 @@ final class PanelModel: ObservableObject {
     @Published var selection: UUID?
     @Published var marked: Set<UUID> = [] // sélection multiple (⌘-clic, ⇧-clic, ⇧↑↓)
     private var anchor: UUID?
+    private var lastMouse = NSEvent.mouseLocation
     @Published var focusToken = 0
     let store: Store
     var paste: ([Clip], Bool) -> Void = { _, _ in }
@@ -54,20 +55,31 @@ final class PanelModel: ObservableObject {
     }
 
     /// Clic comme dans le Finder : seul, avec ⌘ (ajoute ou retire), avec ⇧ (plage).
-    func click(_ c: Clip) {
+    func click(_ c: Clip, flags f: NSEvent.ModifierFlags = NSApp?.currentEvent?.modifierFlags ?? []) {
         let items = items
-        let f = NSApp.currentEvent?.modifierFlags ?? []
+        // Le point de départ est le dernier élément choisi exprès (clic ou flèches) : celui que la souris
+        // survole est déjà « sélectionné » au moment du clic, il ne peut pas servir de repère.
         if f.contains(.command) {
-            if marked.isEmpty, let cur = selected(in: items) { marked = [cur.id] }
+            if marked.isEmpty, let a = anchor, a != c.id, items.contains(where: { $0.id == a }) { marked = [a] }
             if marked.contains(c.id) { marked.remove(c.id) } else { marked.insert(c.id) }
             anchor = c.id
-        } else if f.contains(.shift), let cur = selected(in: items) {
-            extend(to: c, from: anchor ?? cur.id, in: items)
+        } else if f.contains(.shift) {
+            extend(to: c, from: anchor ?? items.first?.id ?? c.id, in: items)
         } else {
             marked = []
             anchor = c.id
         }
         selection = c.id
+    }
+
+    /// La souris choisit l'élément qu'elle survole, mais seulement si elle a vraiment bougé :
+    /// sinon le panneau ouvert sous la souris, ou la liste qui défile aux flèches, changerait la sélection tout seul.
+    func hover(_ c: Clip) {
+        let p = NSEvent.mouseLocation
+        guard p != lastMouse else { return }
+        lastMouse = p
+        guard marked.isEmpty, selection != c.id else { return } // une sélection multiple ne se défait pas au passage
+        selection = c.id // pas `anchor` : il reste sur le dernier élément choisi exprès, pour ⌘-clic et ⇧-clic
     }
 
     func move(_ d: Int, extend grow: Bool = false) {
@@ -101,7 +113,8 @@ final class PanelModel: ObservableObject {
 
     func delete(_ cs: [Clip]) {
         guard !cs.isEmpty else { return }
-        let i = cs.compactMap { items.firstIndex(of: $0) }.min() ?? 0
+        let before = items
+        let i = cs.compactMap { c in before.firstIndex { $0.id == c.id } }.min() ?? 0
         store.remove(cs.map(\.id))
         marked = []
         let after = items
@@ -142,6 +155,7 @@ final class PanelModel: ObservableObject {
         marked = []
         anchor = nil
         notice = nil
+        lastMouse = NSEvent.mouseLocation
         focusToken += 1
     }
 }
@@ -246,7 +260,9 @@ final class PanelController: NSObject, NSWindowDelegate {
         let items = model.items
         let sel = model.chosen(in: items)
         // Lettres repérées par ce qu'elles écrivent, pas par leur place : en AZERTY, A et Z ne sont pas où les met le QWERTY.
-        if cmd, let ch = e.charactersIgnoringModifiers?.lowercased() {
+        // Clavier non latin : la lettre « ignorant les modificateurs » est locale, celle avec ⌘ est latine.
+        if cmd, let ch = [e.charactersIgnoringModifiers, e.characters].compactMap({ $0?.lowercased() })
+            .first(where: { ["c", "v", "p", "a", "z"].contains($0) }) {
             switch ch {
             case "c": // ⌘C, sauf si du texte est sélectionné dans la recherche
                 if let editor = panel.firstResponder as? NSTextView, editor.selectedRange().length > 0 { return false }
@@ -282,22 +298,27 @@ final class PanelController: NSObject, NSWindowDelegate {
         return true
     }
 
+    /// Faux (avec un message) si l'image n'est plus sur le disque : on ne colle pas l'ancien presse-papiers à la place.
+    private func write(_ cs: [Clip], plain: Bool) -> Bool {
+        if store.write(cs, plain: plain) { return true }
+        model.say(String(localized: "Image introuvable"))
+        return false
+    }
+
     func copy(_ cs: [Clip]) {
-        guard !cs.isEmpty, !tooMany(cs) else { return }
-        store.write(cs, plain: false)
+        guard !cs.isEmpty, !tooMany(cs), write(cs, plain: false) else { return }
         close()
     }
 
     func paste(_ cs: [Clip], plain: Bool) {
-        guard !cs.isEmpty, !tooMany(cs) else { return }
-        store.write(cs, plain: plain)
+        guard !cs.isEmpty, !tooMany(cs), write(cs, plain: plain) else { return }
         close()
         guard AXIsProcessTrusted() else { askAccessibility(); return }
         lastPaste = Date()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
             let src = CGEventSource(stateID: .combinedSessionState)
             for down in [true, false] {
-                let ev = CGEvent(keyboardEventSource: src, virtualKey: CGKeyCode(kVK_ANSI_V), keyDown: down)
+                let ev = CGEvent(keyboardEventSource: src, virtualKey: Self.keyCode(for: "v", fallback: kVK_ANSI_V), keyDown: down)
                 ev?.flags = .maskCommand // ⌘ seul, quelles que soient les touches encore tenues
                 // Niveau session : au niveau matériel, ⌘ resterait « tenue » pour le système après le collage.
                 ev?.post(tap: .cgSessionEventTap)
@@ -305,6 +326,26 @@ final class PanelController: NSObject, NSWindowDelegate {
             let up = CGEvent(keyboardEventSource: src, virtualKey: CGKeyCode(kVK_Command), keyDown: false)
             up?.flags = [] // et on relâche ⌘ : aucune touche ne reste tenue derrière nous
             up?.post(tap: .cgSessionEventTap)
+        }
+    }
+
+    /// La touche qui, avec ⌘, écrit `ch` dans la disposition courante : en BÉPO ou en Dvorak, V n'est pas à la place du QWERTY.
+    static func keyCode(for ch: String, fallback: Int) -> CGKeyCode {
+        guard let src = TISCopyCurrentKeyboardLayoutInputSource()?.takeRetainedValue(),
+              let ptr = TISGetInputSourceProperty(src, kTISPropertyUnicodeKeyLayoutData) else { return CGKeyCode(fallback) }
+        let data = Unmanaged<CFData>.fromOpaque(ptr).takeUnretainedValue() as Data
+        return data.withUnsafeBytes { raw -> CGKeyCode in
+            guard let layout = raw.bindMemory(to: UCKeyboardLayout.self).baseAddress else { return CGKeyCode(fallback) }
+            let cmd = UInt32(cmdKey >> 8) & 0xFF
+            // La place habituelle d'abord : certaines dispositions ont la lettre sur deux touches.
+            for code in [UInt16(fallback)] + Array(0..<128) {
+                var dead: UInt32 = 0, len = 0
+                var out = [UniChar](repeating: 0, count: 4)
+                let err = UCKeyTranslate(layout, code, UInt16(kUCKeyActionDown), cmd, UInt32(LMGetKbdType()),
+                                         OptionBits(kUCKeyTranslateNoDeadKeysBit), &dead, 4, &len, &out)
+                if err == noErr, String(utf16CodeUnits: out, count: len).lowercased() == ch { return code }
+            }
+            return CGKeyCode(fallback)
         }
     }
 
@@ -318,7 +359,8 @@ final class PanelController: NSObject, NSWindowDelegate {
         let size = panel.frame.size
         let caret = caretRect()
         let anchor = caret ?? NSRect(origin: NSEvent.mouseLocation, size: .zero)
-        let screen = NSScreen.screens.first { NSMouseInRect(anchor.origin, $0.frame, false) } ?? NSScreen.main!
+        guard let screen = NSScreen.screens.first(where: { NSMouseInRect(anchor.origin, $0.frame, false) }) ?? NSScreen.main
+        else { return } // aucun écran
         let vf = screen.visibleFrame
         var origin = NSPoint(x: anchor.minX - 16, y: anchor.minY - 8 - size.height)
         if origin.y < vf.minY { origin.y = anchor.maxY + 8 } // pas la place dessous : au-dessus

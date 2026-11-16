@@ -61,6 +61,7 @@ struct PanelView: View {
                         ForEach(Array(items.enumerated()), id: \.element.id) { i, c in
                             Row(clip: c, index: i, selected: model.isHighlighted(c, in: items), store: store)
                                 .id(c.id)
+                                .onContinuousHover { if case .active = $0 { model.hover(c) } }
                                 .onTapGesture {
                                     // Un clic sélectionne, un double-clic copie (sans attendre un éventuel 2e clic).
                                     let plainClick = (NSApp.currentEvent?.modifierFlags ?? []).isDisjoint(with: [.command, .shift])
@@ -223,7 +224,8 @@ private struct Row: View {
     private var content: some View {
         switch clip.kind {
         case .text:
-            Text(clip.text.map(oneLine) ?? "").lineLimit(1).font(.system(size: 13))
+            // Une ligne n'affiche que le début : inutile de découper un texte d'un million de caractères.
+            Text(oneLine(String((clip.text ?? "").prefix(300)))).lineLimit(1).font(.system(size: 13))
         case .link:
             HStack(spacing: 6) {
                 Image(systemName: "link").font(.system(size: 11, weight: .semibold)).opacity(0.7)
@@ -332,9 +334,12 @@ private struct Preview: View {
     private func meta(_ c: Clip) -> some View {
         HStack(spacing: 6) {
             AppIcon(image: store.icon(for: c.appID)).frame(width: 14, height: 14)
-            Text([c.appName, relative(c.last), c.count > 1 ? String(localized: "copié \(c.count) fois") : nil]
-                .compactMap { $0 }.joined(separator: " · "))
-                .lineLimit(1)
+            let parts = [c.appName, relative(c.last), exact(c.last)].compactMap { $0 }
+            let count = c.count > 1 ? [String(localized: "copié \(c.count) fois")] : []
+            ViewThatFits(in: .horizontal) { // faute de place, « copié n fois » cède avant la date
+                Text((parts + count).joined(separator: " · ")).lineLimit(1)
+                Text(parts.joined(separator: " · ")).lineLimit(1)
+            }
             Spacer()
             if let d = detail(c) { Text(d).monospacedDigit() }
         }
@@ -379,12 +384,22 @@ private func sizeText(_ s: CGSize?) -> String? {
     return "\(Int(s.width)) × \(Int(s.height))"
 }
 
+private let uiLocale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en") // langue de l'interface, pas la région
+
 private let relFormatter: RelativeDateTimeFormatter = {
     let f = RelativeDateTimeFormatter()
-    f.locale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en") // langue de l'interface, pas la région
+    f.locale = uiLocale
     f.unitsStyle = .full
     return f
 }()
+
+/// Aujourd'hui « 9:27 », sinon « 16 nov. à 9:27 » ; l'année seulement quand ce n'est pas celle en cours.
+private func exact(_ d: Date) -> String {
+    let cal = Calendar.current, time = Date.FormatStyle(locale: uiLocale).hour().minute()
+    if cal.isDateInToday(d) { return d.formatted(time) }
+    let day = time.day().month(.abbreviated)
+    return d.formatted(cal.isDate(d, equalTo: Date(), toGranularity: .year) ? day : day.year())
+}
 
 private func relative(_ d: Date) -> String {
     Date().timeIntervalSince(d) < 10 ? String(localized: "à l'instant") : relFormatter.localizedString(for: d, relativeTo: Date())

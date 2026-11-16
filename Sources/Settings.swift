@@ -139,6 +139,9 @@ final class Prefs: ObservableObject {
     @Published var ignored: [String] { didSet { d.set(ignored, forKey: "ignoredApps"); apply() } }
     @Published var showIcon: Bool { didSet { d.set(showIcon, forKey: "showIcon"); onIcon(showIcon) } }
     var onIcon: (Bool) -> Void = { _ in }
+    /// "notify" (prévenir, par défaut) ou "off" (ne jamais contacter GitHub).
+    @Published var updates: String { didSet { d.set(updates, forKey: "updates"); onUpdates(updates) } }
+    var onUpdates: (String) -> Void = { _ in }
 
     init(store: Store) {
         self.store = store
@@ -146,6 +149,7 @@ final class Prefs: ObservableObject {
         maxAgeDays = d.object(forKey: "maxAgeDays") as? Int ?? 0
         ignored = d.stringArray(forKey: "ignoredApps") ?? []
         showIcon = d.object(forKey: "showIcon") as? Bool ?? true
+        updates = d.string(forKey: "updates") ?? "notify"
         apply()
     }
 
@@ -238,6 +242,10 @@ struct SettingsView: View {
 
             Section {
                 Toggle("Icône dans la barre des menus", isOn: $prefs.showIcon)
+                Picker("Mises à jour", selection: $prefs.updates) {
+                    Text("Me prévenir").tag("notify")
+                    Text("Ne pas vérifier").tag("off")
+                }
             } footer: {
                 if !prefs.showIcon {
                     Text("Rouvrez Drawer pour revenir ici.").font(.system(size: 11)).foregroundStyle(.secondary)
@@ -317,4 +325,6 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) { model.stop() }
+    // Sinon, parti dans une autre appli en plein enregistrement, le raccourci resterait coupé.
+    func windowDidResignKey(_ notification: Notification) { model.stop() }
 }

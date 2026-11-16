@@ -25,7 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         shortcut = ShortcutModel(hotKey: hotKey)
 
         status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        status.button?.image = NSImage(systemSymbolName: "tray.full", accessibilityDescription: "Drawer")
+        status.button?.image = AppDelegate.menuBarImage()
         let menu = NSMenu()
         menu.delegate = self
         status.menu = menu
@@ -44,6 +44,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func applicationWillTerminate(_ n: Notification) { store.flush() } // la dernière écriture peut encore attendre
+
+    /// Le tiroir de l'icône, pour la barre des menus. En « modèle » : macOS le teinte selon la barre, claire ou sombre.
+    private static func menuBarImage() -> NSImage {
+        let img = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
+            func bar(_ w: CGFloat, _ y: CGFloat, _ alpha: CGFloat) {
+                NSColor.black.withAlphaComponent(alpha).setFill()
+                NSBezierPath(roundedRect: NSRect(x: (18 - w) / 2, y: y, width: w, height: 2.2), xRadius: 1, yRadius: 1).fill()
+            }
+            bar(9.5, 13.4, 0.55) // fiche du fond
+            bar(12.5, 10.2, 0.8) // fiche du milieu
+            let face = NSBezierPath(roundedRect: NSRect(x: 1, y: 2, width: 16, height: 7), xRadius: 2, yRadius: 2)
+            face.append(NSBezierPath(roundedRect: NSRect(x: 6.5, y: 4.8, width: 5, height: 1.5), xRadius: 0.75, yRadius: 0.75))
+            face.windingRule = .evenOdd // la poignée est un trou dans la façade
+            NSColor.black.setFill()
+            face.fill()
+            return true
+        }
+        img.isTemplate = true
+        img.accessibilityDescription = "Drawer"
+        return img
+    }
 
     // Rouvrir Drawer (Finder, Spotlight) : les réglages si l'icône est masquée, sinon le panneau.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {

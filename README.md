@@ -6,6 +6,24 @@ No account. Everything you copy stays on your Mac. The only network request Draw
 
 The interface follows your Mac's language: English or French.
 
+![The Drawer panel: clipboard history on the left, preview on the right](docs/screenshot.png)
+
+## Install
+
+**Download.** Get `Drawer.zip` from the [latest release](https://github.com/Drayk0/drawer/releases/latest), unzip it and move `Drawer.app` to your Applications folder. Drawer is not notarized by Apple, so macOS blocks the first launch: open **System Settings › Privacy & Security**, scroll down and click **Open Anyway**.
+
+**Or with one command** in Terminal, which avoids that warning:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Drayk0/drawer/main/install.sh | bash
+```
+
+It runs on Apple Silicon and Intel Macs with macOS 14 or later.
+
+Then allow Drawer in **System Settings › Privacy & Security › Accessibility** so it can paste for you. Without it, Drawer still copies the item and you paste it yourself. After an update macOS asks for this permission again (remove Drawer from the list and add it back), because the app is not signed with an Apple developer certificate.
+
+Drawer adds itself to your login items the first time it runs. Untick **Open at Login** in its menu if you don't want that.
+
 ## Features
 
 - Opens next to the text cursor (or the mouse), can be dragged around
@@ -33,20 +51,17 @@ The interface follows your Mac's language: English or French.
 | Tab / ⇧Tab | Next / previous filter |
 | Esc | Clear the search, then close |
 
-## Build
+## Build from source
 
-There is no prebuilt download yet: you build Drawer yourself. It requires macOS 14 and Xcode 15.3 or later (or its command line tools, Swift 5.10).
+Requires macOS 14 and Xcode 15.3 or later (or its command line tools, Swift 5.10).
 
 ```sh
 ./build.sh            # builds build/Drawer.app
 ./build.sh --install  # copies it to /Applications and launches it
+./build.sh --release  # universal app, ad hoc signed, zipped as build/Drawer.zip
 ```
 
-On first launch, allow Drawer in **System Settings › Privacy & Security › Accessibility** so it can paste for you. Without it, Drawer still copies the item and you paste it yourself.
-
 The app is signed with your Apple Development certificate if you have one, otherwise ad hoc. With an ad hoc signature macOS sees every rebuild as a new app: after rebuilding, remove Drawer from the Accessibility list and add it again.
-
-Drawer adds itself to your login items the first time it runs. Untick **Open at Login** in its menu if you don't want that.
 
 Self-test: `swift build && .build/debug/Drawer --selftest`
 

@@ -116,11 +116,11 @@ final class Store: ObservableObject {
             return Clip(kind: .file, files: urls.map(\.path), first: now, last: now)
         }
         if let s = pb.string(forType: .string), !s.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            guard s.count <= Store.maxText else { onTooBig("Texte de plus d'un million de caractères"); return nil }
+            guard s.count <= Store.maxText else { onTooBig(String(localized: "Texte de plus d'un million de caractères")); return nil }
             return Clip(kind: Clip.kind(forText: s), text: s, rtf: pb.data(forType: .rtf), first: now, last: now)
         }
         if let data = pb.data(forType: .png) ?? pb.data(forType: .tiff) {
-            guard data.count <= Store.maxImageBytes else { onTooBig("Image de plus de 50 Mo"); return nil }
+            guard data.count <= Store.maxImageBytes else { onTooBig(String(localized: "Image de plus de 50 Mo")); return nil }
         }
         if let data = pb.data(forType: .png) ?? pb.data(forType: .tiff),
            let rep = NSBitmapImageRep(data: data),

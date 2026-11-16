@@ -35,7 +35,7 @@ struct Shortcut: Codable, Equatable {
         let f = e.modifierFlags.intersection([.command, .option, .control, .shift])
         guard !f.isDisjoint(with: [.command, .option, .control]) else { return nil }
         let special: [UInt16: String] = [
-            49: "Espace", 36: "↩", 48: "⇥", 51: "⌫", 117: "⌦", 53: "⎋", 123: "←", 124: "→", 125: "↓", 126: "↑",
+            49: String(localized: "Espace"), 36: "↩", 48: "⇥", 51: "⌫", 117: "⌦", 53: "⎋", 123: "←", 124: "→", 125: "↓", 126: "↑",
             122: "F1", 120: "F2", 99: "F3", 118: "F4", 96: "F5", 97: "F6", 98: "F7", 100: "F8",
             101: "F9", 109: "F10", 103: "F11", 111: "F12",
         ]
@@ -82,7 +82,7 @@ final class ShortcutModel: ObservableObject {
 
     init(hotKey: HotKey) {
         self.hotKey = hotKey
-        if !hotKey.register(current) { error = "\(current.display) est déjà pris par une autre appli." }
+        if !hotKey.register(current) { error = String(localized: "\(current.display) est déjà pris par une autre appli.") }
     }
 
     func start() {
@@ -101,7 +101,7 @@ final class ShortcutModel: ObservableObject {
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
         recording = false
-        if !hotKey.register(current) { error = "\(current.display) est déjà pris par une autre appli." }
+        if !hotKey.register(current) { error = String(localized: "\(current.display) est déjà pris par une autre appli.") }
     }
 
     func reset() { apply(.standard) }
@@ -109,7 +109,7 @@ final class ShortcutModel: ObservableObject {
     private func capture(_ e: NSEvent) {
         if e.keyCode == 53, e.modifierFlags.isDisjoint(with: [.command, .option, .control]) { stop(); return }
         guard let s = Shortcut(event: e) else {
-            error = "Au moins deux touches, dont ⌘, ⌥ ou ⌃."
+            error = String(localized: "Au moins deux touches, dont ⌘, ⌥ ou ⌃.")
             return
         }
         apply(s)
@@ -117,7 +117,7 @@ final class ShortcutModel: ObservableObject {
 
     private func apply(_ s: Shortcut) {
         guard hotKey.register(s) else {
-            error = "\(s.display) est déjà pris par une autre appli."
+            error = String(localized: "\(s.display) est déjà pris par une autre appli.")
             hotKey.register(recording ? nil : current) // hors enregistrement, on garde l'ancien
             return
         }
@@ -182,7 +182,7 @@ struct SettingsView: View {
             Section {
                 LabeledContent("Ouvrir Drawer") {
                     Button { model.recording ? model.stop() : model.start() } label: {
-                        Text(model.recording ? "Tapez le raccourci" : model.current.display)
+                        Text(model.recording ? String(localized: "Tapez le raccourci") : model.current.display)
                             .font(.system(size: 13, weight: .medium))
                             .foregroundStyle(model.recording ? Color.accentColor : Color.primary)
                             .frame(minWidth: 120)
@@ -248,7 +248,7 @@ struct SettingsView: View {
         .scrollDisabled(true)
         .frame(width: 420)
         .fixedSize(horizontal: false, vertical: true)
-        .alert(pending.map { "Effacer \($0.count) élément\($0.count > 1 ? "s" : "") ?" } ?? "",
+        .alert(pending.map { $0.count > 1 ? String(localized: "Effacer \($0.count) éléments ?") : String(localized: "Effacer 1 élément ?") } ?? "",
                isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } })) {
             Button("Effacer", role: .destructive) {
                 if let p = pending { prefs.limit = p.limit; prefs.maxAgeDays = p.days }
@@ -284,7 +284,7 @@ struct SettingsView: View {
         p.directoryURL = URL(fileURLWithPath: "/Applications")
         p.allowedContentTypes = [.application]
         p.allowsMultipleSelection = true
-        p.prompt = "Ignorer"
+        p.prompt = String(localized: "Ignorer")
         guard p.runModal() == .OK else { return }
         add(p.urls.compactMap { Bundle(url: $0)?.bundleIdentifier })
     }
@@ -296,7 +296,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     private lazy var window: NSWindow = {
         let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(model: model, prefs: prefs)))
         w.styleMask = [.titled, .closable]
-        w.title = "Réglages de Drawer"
+        w.title = String(localized: "Réglages de Drawer")
         w.isReleasedWhenClosed = false
         w.delegate = self
         return w

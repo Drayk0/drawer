@@ -4,7 +4,7 @@ A small, native clipboard history for macOS. Press **⌥V** and a panel opens ne
 
 No account, no network access. Everything stays on your Mac.
 
-> The interface is in French for now.
+The interface follows your Mac's language: English or French.
 
 ## Features
 

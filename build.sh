@@ -9,6 +9,7 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp .build/release/Drawer "$APP/Contents/MacOS/"
 cp Info.plist "$APP/Contents/"
+cp -R Resources/*.lproj "$APP/Contents/Resources/"
 
 if [[ ! -f build/Drawer.icns ]]; then
   swift tools/icon.swift build/icon.png

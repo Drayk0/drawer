@@ -49,18 +49,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         let sc = shortcut.current
-        let open = item("Ouvrir le tiroir", #selector(openPanel), key: sc.key.count == 1 ? sc.key.lowercased() : "")
+        let open = item(String(localized: "Ouvrir le tiroir"), #selector(openPanel), key: sc.key.count == 1 ? sc.key.lowercased() : "")
         open.keyEquivalentModifierMask = sc.flags
         menu.addItem(open)
-        item("Réglages…", #selector(openSettings), key: ",", in: menu)
+        item(String(localized: "Réglages…"), #selector(openSettings), key: ",", in: menu)
         menu.addItem(.separator())
-        item("Mettre en pause", #selector(togglePause), in: menu).state = store.paused ? .on : .off
-        item("Ouvrir au démarrage", #selector(toggleLogin), in: menu).state =
+        item(String(localized: "Mettre en pause"), #selector(togglePause), in: menu).state = store.paused ? .on : .off
+        item(String(localized: "Ouvrir au démarrage"), #selector(toggleLogin), in: menu).state =
             SMAppService.mainApp.status == .enabled ? .on : .off
-        if !AXIsProcessTrusted() { item("Autoriser le collage…", #selector(askAccess), in: menu) }
+        if !AXIsProcessTrusted() { item(String(localized: "Autoriser le collage…"), #selector(askAccess), in: menu) }
         menu.addItem(.separator())
-        item("Vider l'historique…", #selector(clear), in: menu)
-        item("Quitter Drawer", #selector(NSApplication.terminate(_:)), key: "q", in: menu).target = NSApp
+        item(String(localized: "Vider l'historique…"), #selector(clear), in: menu)
+        item(String(localized: "Quitter Drawer"), #selector(NSApplication.terminate(_:)), key: "q", in: menu).target = NSApp
     }
 
     @discardableResult
@@ -85,10 +85,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func clear() {
         let a = NSAlert()
-        a.messageText = "Vider l'historique ?"
-        a.informativeText = "Les éléments épinglés sont gardés."
-        a.addButton(withTitle: "Vider")
-        a.addButton(withTitle: "Annuler")
+        a.messageText = String(localized: "Vider l'historique ?")
+        a.informativeText = String(localized: "Les éléments épinglés sont gardés.")
+        a.addButton(withTitle: String(localized: "Vider"))
+        a.addButton(withTitle: String(localized: "Annuler"))
         a.buttons[0].hasDestructiveAction = true
         NSApp.activate()
         if a.runModal() == .alertFirstButtonReturn { store.clearUnpinned() }

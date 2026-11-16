@@ -4,7 +4,7 @@ import SwiftUI
 
 enum Filter: Int, CaseIterable {
     case all, text, link, image, file
-    var title: String { ["Tout", "Texte", "Liens", "Images", "Fichiers"][rawValue] }
+    var title: String { [String(localized: "Tout"), String(localized: "Texte"), String(localized: "Liens"), String(localized: "Images"), String(localized: "Fichiers")][rawValue] }
     var kind: Kind? { [nil, .text, .link, .image, .file][rawValue] }
 }
 
@@ -106,7 +106,7 @@ final class PanelModel: ObservableObject {
         marked = []
         let after = items
         selection = after.isEmpty ? nil : after[min(i, after.count - 1)].id
-        say(cs.count > 1 ? "\(cs.count) éléments supprimés" : "Supprimé", undo: true)
+        say(cs.count > 1 ? String(localized: "\(cs.count) éléments supprimés") : String(localized: "Supprimé"), undo: true)
     }
 
     /// ⌘Z : faux s'il n'y a rien à rétablir (le champ de recherche garde alors son ⌘Z).
@@ -128,7 +128,7 @@ final class PanelModel: ObservableObject {
     func togglePin(_ cs: [Clip]) {
         let pin = cs.contains { !$0.pinned }
         if pin, store.clips.filter(\.pinned).count + cs.filter({ !$0.pinned }).count > Store.pinLimit {
-            say("\(Store.pinLimit) épinglés au plus")
+            say(String(localized: "\(Store.pinLimit) épinglés au plus"))
             return
         }
         for c in cs where c.pinned != pin { store.togglePin(c.id) }
@@ -278,7 +278,7 @@ final class PanelController: NSObject, NSWindowDelegate {
 
     private func tooMany(_ cs: [Clip]) -> Bool {
         guard cs.count > PanelModel.maxAtOnce else { return false }
-        model.say("\(PanelModel.maxAtOnce) éléments au plus à la fois")
+        model.say(String(localized: "\(PanelModel.maxAtOnce) éléments au plus à la fois"))
         return true
     }
 

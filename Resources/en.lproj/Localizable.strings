@@ -1,0 +1,75 @@
+/* Panel */
+"Tout" = "All";
+"Texte" = "Text";
+"Liens" = "Links";
+"Images" = "Images";
+"Fichiers" = "Files";
+"Rechercher" = "Search";
+"Rien de copié pour l'instant" = "Nothing copied yet";
+"Aucun résultat" = "No results";
+"Copier" = "Copy";
+"Coller" = "Paste";
+"Coller sans mise en forme" = "Paste as Plain Text";
+"Épingler" = "Pin";
+"Désépingler" = "Unpin";
+"Supprimer" = "Delete";
+"Annuler" = "Cancel";
+"undo.hint" = "Undo";
+"Filtre" = "Filter";
+"Supprimé" = "Deleted";
+"%lld éléments supprimés" = "%lld items deleted";
+"%lld épinglés au plus" = "%lld pinned items at most";
+"%lld éléments au plus à la fois" = "%lld items at most at once";
+"Image" = "Image";
+"copié %lld fois" = "copied %lld times";
+"%@ caractères" = "%@ characters";
+"1 caractère" = "1 character";
+"%lld fichiers" = "%lld files";
+"à l'instant" = "just now";
+
+/* Too big */
+"Texte de plus d'un million de caractères" = "Text over a million characters";
+"Image de plus de 50 Mo" = "Image over 50 MB";
+"· pas gardé dans Drawer" = "· not kept in Drawer";
+
+/* Menu */
+"Ouvrir le tiroir" = "Open Drawer";
+"Réglages…" = "Settings…";
+"Mettre en pause" = "Pause";
+"Ouvrir au démarrage" = "Open at Login";
+"Autoriser le collage…" = "Allow Pasting…";
+"Vider l'historique…" = "Clear History…";
+"Quitter Drawer" = "Quit Drawer";
+"Vider l'historique ?" = "Clear the history?";
+"Les éléments épinglés sont gardés." = "Pinned items are kept.";
+"Vider" = "Clear";
+
+/* Settings */
+"Réglages de Drawer" = "Drawer Settings";
+"Ouvrir Drawer" = "Open Drawer";
+"Tapez le raccourci" = "Type the shortcut";
+"Remettre ⌥V" = "Reset to ⌥V";
+"Espace" = "Space";
+"%@ est déjà pris par une autre appli." = "%@ is already used by another app.";
+"Au moins deux touches, dont ⌘, ⌥ ou ⌃." = "At least two keys, including ⌘, ⌥ or ⌃.";
+"Garder" = "Keep";
+"%lld éléments" = "%lld items";
+"Effacer après" = "Delete after";
+"1 jour" = "1 day";
+"1 semaine" = "1 week";
+"1 mois" = "1 month";
+"Jamais" = "Never";
+"Historique" = "History";
+"Les éléments épinglés sont toujours gardés." = "Pinned items are always kept.";
+"Applis ignorées" = "Ignored Apps";
+"Ne plus ignorer" = "Stop ignoring";
+"Ne plus ignorer %@" = "Stop ignoring %@";
+"Ajouter une appli" = "Add an App";
+"Autre…" = "Other…";
+"Ignorer" = "Ignore";
+"Icône dans la barre des menus" = "Show in menu bar";
+"Rouvrez Drawer pour revenir ici." = "Open Drawer again to come back here.";
+"Effacer %lld éléments ?" = "Delete %lld items?";
+"Effacer 1 élément ?" = "Delete 1 item?";
+"Effacer" = "Delete";
+"Ce réglage efface tout de suite les plus anciens. Les épinglés sont gardés." = "This deletes the oldest items right away. Pinned items are kept.";

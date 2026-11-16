@@ -101,7 +101,7 @@ struct PanelView: View {
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(n.undo ? Color.secondary : Color.orange)
                 if n.undo {
-                    Button { _ = model.undo() } label: { Hint(key: "⌘Z", label: "Annuler") }
+                    Button { _ = model.undo() } label: { Hint(key: "⌘Z", label: "undo.hint") }
                         .buttonStyle(.plain)
                 }
                 Spacer()
@@ -160,7 +160,7 @@ private struct FilterBar: View {
 
 private struct Hint: View {
     let key: String
-    let label: String
+    let label: LocalizedStringKey
 
     var body: some View {
         HStack(spacing: 5) {
@@ -243,7 +243,7 @@ private struct Row: View {
                 .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Color.primary.opacity(0.1), lineWidth: 0.5))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(firstLine(clip.ocr) ?? "Image").lineLimit(1).font(.system(size: 13))
+                    Text(firstLine(clip.ocr) ?? String(localized: "Image")).lineLimit(1).font(.system(size: 13))
                     if let s = sizeText(clip.pixels) { Text(s).font(.system(size: 11)).opacity(0.6) }
                 }
             }
@@ -332,7 +332,7 @@ private struct Preview: View {
     private func meta(_ c: Clip) -> some View {
         HStack(spacing: 6) {
             AppIcon(image: store.icon(for: c.appID)).frame(width: 14, height: 14)
-            Text([c.appName, relative(c.last), c.count > 1 ? "copié \(c.count) fois" : nil]
+            Text([c.appName, relative(c.last), c.count > 1 ? String(localized: "copié \(c.count) fois") : nil]
                 .compactMap { $0 }.joined(separator: " · "))
                 .lineLimit(1)
             Spacer()
@@ -346,11 +346,11 @@ private struct Preview: View {
         switch c.kind {
         case .text:
             let n = c.text?.count ?? 0
-            return "\(n.formatted()) caractère\(n > 1 ? "s" : "")"
+            return n > 1 ? String(localized: "\(n.formatted()) caractères") : String(localized: "1 caractère")
         case .image: return sizeText(c.pixels)
         case .file:
             let n = c.files?.count ?? 0
-            return n > 1 ? "\(n) fichiers" : nil
+            return n > 1 ? String(localized: "\(n) fichiers") : nil
         case .link: return nil
         }
     }
@@ -381,11 +381,11 @@ private func sizeText(_ s: CGSize?) -> String? {
 
 private let relFormatter: RelativeDateTimeFormatter = {
     let f = RelativeDateTimeFormatter()
-    f.locale = Locale(identifier: "fr_FR")
+    f.locale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en") // langue de l'interface, pas la région
     f.unitsStyle = .full
     return f
 }()
 
 private func relative(_ d: Date) -> String {
-    Date().timeIntervalSince(d) < 10 ? "à l'instant" : relFormatter.localizedString(for: d, relativeTo: Date())
+    Date().timeIntervalSince(d) < 10 ? String(localized: "à l'instant") : relFormatter.localizedString(for: d, relativeTo: Date())
 }

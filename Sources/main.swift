@@ -52,6 +52,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let open = item(String(localized: "Ouvrir le tiroir"), #selector(openPanel), key: sc.key.count == 1 ? sc.key.lowercased() : "")
         open.keyEquivalentModifierMask = sc.flags
         menu.addItem(open)
+        item(String(localized: "À propos de Drawer"), #selector(openAbout), in: menu)
         item(String(localized: "Réglages…"), #selector(openSettings), key: ",", in: menu)
         menu.addItem(.separator())
         item(String(localized: "Mettre en pause"), #selector(togglePause), in: menu).state = store.paused ? .on : .off
@@ -73,6 +74,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func openPanel() { controller.show() }
     @objc private func openSettings() { settings.show() }
+    @objc private func openAbout() {
+        NSApp.activate(ignoringOtherApps: true) // sans icône dans le Dock, la fenêtre s'ouvrirait derrière
+        NSApp.orderFrontStandardAboutPanel(nil)
+    }
     @objc private func togglePause() { store.paused.toggle() }
     @objc private func askAccess() { controller.askAccessibility() }
 

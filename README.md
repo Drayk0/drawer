@@ -51,4 +51,4 @@ History lives in `~/Library/Application Support/Drawer/` (`items.json` and an `i
 
 ## License
 
-MIT
+MIT. Made by [Drayk0](https://github.com/Drayk0).

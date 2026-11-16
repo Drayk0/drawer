@@ -34,6 +34,7 @@
 
 /* Menu */
 "Ouvrir le tiroir" = "Open Drawer";
+"À propos de Drawer" = "About Drawer";
 "Réglages…" = "Settings…";
 "Mettre en pause" = "Pause";
 "Ouvrir au démarrage" = "Open at Login";

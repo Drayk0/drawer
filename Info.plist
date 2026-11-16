@@ -12,6 +12,7 @@
 	<key>CFBundleVersion</key><string>1</string>
 	<key>CFBundleDevelopmentRegion</key><string>en</string>
 	<key>CFBundleLocalizations</key><array><string>en</string><string>fr</string></array>
+	<key>NSHumanReadableCopyright</key><string>© 2026 Drayk0 · MIT</string>
 	<key>LSMinimumSystemVersion</key><string>14.0</string>
 	<key>LSUIElement</key><true/>
 </dict>

@@ -42,9 +42,9 @@ Drawer adds itself to your login items the first time it runs. Untick **Open at 
 |---|---|
 | ⌥V | Open or close the panel (can be changed in Settings) |
 | ↑ ↓ / mouse | Select (the item under the pointer is selected as you move over the list) |
-| Return or ⌘V | Paste |
+| Return, ⌘V or double-click | Paste |
 | ⇧⌘V or ⇧Return | Paste as plain text |
-| ⌘C or double-click | Copy, then paste wherever you want |
+| ⌘C | Copy, then paste wherever you want |
 | ⌘1 … ⌘9 | Paste the nth item |
 | ⌘P | Pin |
 | ⌘⌫ / ⌘Z | Delete / undo |

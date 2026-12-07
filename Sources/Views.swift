@@ -65,10 +65,10 @@ struct PanelView: View {
                                 .id(c.id)
                                 .onContinuousHover { if case .active = $0 { model.hover(c) } }
                                 .onTapGesture {
-                                    // Un clic sélectionne, un double-clic copie (sans attendre un éventuel 2e clic).
+                                    // Un clic sélectionne, un double-clic colle et ferme (sans attendre un éventuel 2e clic).
                                     let plainClick = (NSApp.currentEvent?.modifierFlags ?? []).isDisjoint(with: [.command, .shift])
                                     if (NSApp.currentEvent?.clickCount ?? 1) >= 2, plainClick {
-                                        model.copy([c])
+                                        model.paste([c], false)
                                     } else {
                                         model.click(c)
                                     }

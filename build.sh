@@ -43,10 +43,18 @@ if [[ "$MODE" == "--release" ]]; then
 fi
 
 if [[ "$MODE" == "--install" ]]; then
-  osascript -e 'quit app "Drawer"' 2>/dev/null || true
+  BIN=/Applications/Drawer.app/Contents/MacOS/Drawer
+  OLD=$(pgrep -f "^$BIN$" || true)
+  osascript -e 'with timeout of 5 seconds' -e 'quit app "Drawer"' -e 'end timeout' 2>/dev/null || true
+  sleep 1
+  # Si Drawer n'a pas répondu, on arrête ce processus-là (numéro exact) : sinon `open` ne fait que montrer l'ancienne version.
+  for p in $OLD; do kill -0 "$p" 2>/dev/null && kill "$p"; done
   sleep 1
   rm -rf /Applications/Drawer.app
   cp -R "$APP" /Applications/
   open /Applications/Drawer.app
+  sleep 1
+  NEW=$(pgrep -f "^$BIN$" || true)
+  if [[ -z "$NEW" || "$NEW" == "$OLD" ]]; then echo "Drawer n'a pas été relancé." >&2; exit 1; fi
   echo "Installée et relancée."
 fi

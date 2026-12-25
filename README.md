@@ -1,24 +1,28 @@
+<img src="docs/icon.png" width="96" alt="">
+
 # Drawer
 
 A small, native clipboard history for macOS. Press **⌥V** and a panel opens next to your text cursor with everything you copied: text, links, images and files.
 
 No account. Everything you copy stays on your Mac. The only network request Drawer makes is a daily check for a new version on GitHub, which you can turn off in Settings.
 
-The interface follows your Mac's language: English or French.
+[**Download for Mac**](https://github.com/Drayk0/drawer/releases/latest/download/Drawer.zip) · [Français](README.fr.md)
 
 ![The Drawer panel: clipboard history on the left, preview on the right](docs/screenshot.png)
 
 ## Install
 
-**Download.** Get `Drawer.zip` from the [latest release](https://github.com/Drayk0/drawer/releases/latest), unzip it and move `Drawer.app` to your Applications folder. Drawer is not notarized by Apple, so macOS blocks the first launch: open **System Settings › Privacy & Security**, scroll down and click **Open Anyway**.
+macOS 14 or later, Apple Silicon or Intel.
 
-**Or with one command** in Terminal, which avoids that warning:
+1. [Download Drawer.zip](https://github.com/Drayk0/drawer/releases/latest/download/Drawer.zip), unzip it and move **Drawer** to your Applications folder.
+2. Open it. macOS blocks it the first time, because the app is not notarized by Apple. Click **Done**.
+3. Go to **System Settings › Privacy & Security**, scroll down and click **Open Anyway**.
+
+Or do it all with one command in Terminal, without that warning:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Drayk0/drawer/main/install.sh | bash
 ```
-
-It runs on Apple Silicon and Intel Macs with macOS 14 or later.
 
 Then allow Drawer in **System Settings › Privacy & Security › Accessibility** so it can paste for you. Without it, Drawer still copies the item and you paste it yourself. After an update macOS asks for this permission again (remove Drawer from the list and add it back), because the app is not signed with an Apple developer certificate.
 
@@ -34,6 +38,7 @@ Drawer adds itself to your login items the first time it runs. Untick **Open at 
 - Delete with ⌘⌫, undo with ⌘Z
 - Skips password managers, concealed clipboard types and any app you add to the ignore list
 - Keeps 100, 500 or 1000 items, optionally forgets them after a day, a week or a month
+- Speaks English and French, following your Mac
 - Tells you when a new version is out (a notification and a line in the menu; nothing is downloaded or installed for you)
 
 ## Keys
@@ -75,4 +80,4 @@ Quit Drawer, then delete `/Applications/Drawer.app` and `~/Library/Application S
 
 ## License
 
-MIT. Made by [Drayk0](https://github.com/Drayk0).
+[MIT](LICENSE)

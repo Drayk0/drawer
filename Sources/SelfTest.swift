@@ -114,6 +114,20 @@ enum SelfTest {
         check(!Updates.isNewer("v1.0.0", than: "1.0") && !Updates.isNewer("1.0", than: "1.0.1") && Updates.isNewer("1.0.1", than: "1.0"),
               "« 1.0.0 » et « 1.0 » sont la même version")
 
+        let file = Data("Lidproof".utf8), signed = Data(base64Encoded: "mKbn8ynN80NbNLaGwSd0LPYwWd3mmGU8knxvSAd6WQhhympGPFL+S1q+d49nCUW7NcdNKwYhLDMe7JJoKiUhgCyWImOVdTunvx6n5tA+leNGzgtLmPnKHEskIpU8VxIxDgipesqsgK2NONvwDFkAcbujG+Y3S/1Ptdt3MHZ//wh4HzslQJxyDDfoZUJdx1cCSV/mar90G6NSPxCAfEj8v9Aa76E29w1PLiUow1uQQHhXn5iA6SYJKPU4Jcqz/Fn1zaAZExZu+dP9A3ZP4ATbT3NzJ36NN9ZbnjJIvRlyYf3dUIILGWvXraYfCVTFGUdniuuNB6XULFM/VrP5i2qF+j+irZNDRwwal3aRjK1Lco5CNZcFfXjaBUyafRVdVv957SRq+Sll5YyxSSz2p3yIrFPPw7Q3xPdUHMxF+ia8+f+fx7MLwBZZ3Y0WARFHCwPf9YcjYUPuIhezkmiARd9L5JytRN4mY6kjoVIxGrgZNAv1X5TuUrNg+IgwsUZA9S22")!
+        check(Updates.isGenuine(file, signature: signed), "signé avec la clé du développeur")
+        check(!Updates.isGenuine(Data("Lidproog".utf8), signature: signed) && !Updates.isGenuine(file, signature: Data()), "modifié ou pas signé")
+        check(UpdateMode(rawValue: "off") == .never && UpdateMode(rawValue: "notify") == .notify, "réglages des versions 1.0")
+
+        let d4 = FileManager.default.temporaryDirectory.appendingPathComponent("drawer-test-\(UUID())")
+        let s4 = Store(directory: d4)
+        s4.add(Clip(kind: .text, text: "a", first: now, last: now))
+        s4.stop()
+        check(Store(directory: d4).clips.count == 1, "désinstallation : l'historique est écrit avant l'arrêt")
+        try? FileManager.default.removeItem(at: d4)
+        s4.flush()
+        check(!FileManager.default.fileExists(atPath: d4.path), "et plus réécrit après")
+
         // Souris : le survol sélectionne, ⌘-clic et ⇧-clic partent du dernier élément choisi exprès.
         let d3 = FileManager.default.temporaryDirectory.appendingPathComponent("drawer-test-\(UUID())")
         defer { try? FileManager.default.removeItem(at: d3) }

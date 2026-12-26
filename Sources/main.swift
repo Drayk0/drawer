@@ -31,9 +31,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         status.menu = menu
         status.isVisible = prefs.showIcon
         prefs.onIcon = { [weak self] on in self?.status.isVisible = on }
+        updates.isIdle = { [weak self] in self.map { !$0.controller.isOpen && !$0.settings.isVisible && NSApp.modalWindow == nil } ?? false }
         updates.start()
-        updates.enabled = prefs.updates != "off"
-        prefs.onUpdates = { [updates] in updates.enabled = $0 != "off" }
+        prefs.onUpdates = { [updates] in updates.mode = $0 }
+        prefs.onCheck = { [updates] in updates.checkNow() }
+        prefs.onUninstall = { [weak self] in self?.uninstall() }
 
         let d = UserDefaults.standard
         if !d.bool(forKey: "setupDone") {
@@ -76,7 +78,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         if let v = updates.available {
-            let i = NSMenuItem(title: String(localized: "Version \(v) disponible…"), action: #selector(Updates.openPage), keyEquivalent: "")
+            let i = NSMenuItem(title: String(localized: "Version \(v) disponible…"), action: #selector(Updates.offer), keyEquivalent: "")
             i.target = updates
             menu.addItem(i)
             menu.addItem(.separator())
@@ -109,7 +111,46 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func openSettings() { settings.show() }
     @objc private func openAbout() {
         NSApp.activate(ignoringOtherApps: true) // sans icône dans le Dock, la fenêtre s'ouvrirait derrière
-        NSApp.orderFrontStandardAboutPanel(nil)
+        let text = String(localized: "Gratuit et open source, sous licence MIT.") + "\n", site = "github.com/Drayk0/drawer"
+        let credits = NSMutableAttributedString(string: text + site)
+        let center = NSMutableParagraphStyle()
+        center.alignment = .center
+        credits.addAttributes([.paragraphStyle: center, .font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.labelColor],
+                              range: NSRange(location: 0, length: credits.length))
+        credits.addAttribute(.link, value: "https://" + site, range: NSRange(location: text.utf16.count, length: site.utf16.count))
+        NSApp.orderFrontStandardAboutPanel(options: [.credits: credits])
+    }
+
+    /// Retire tout ce que Drawer a ajouté : ouverture au démarrage, autorisation de coller, réglages, appli, et l'historique si on le demande.
+    private func uninstall() {
+        let a = NSAlert()
+        a.messageText = String(localized: "Désinstaller Drawer ?")
+        a.informativeText = String(localized: "Drawer et ses réglages sont retirés. L'historique part à la corbeille, ou reste sur ce Mac si vous comptez réinstaller Drawer.")
+        a.addButton(withTitle: String(localized: "Tout supprimer")).hasDestructiveAction = true
+        a.addButton(withTitle: String(localized: "Garder l'historique"))
+        a.addButton(withTitle: String(localized: "Annuler"))
+        NSApp.activate(ignoringOtherApps: true)
+        let answer = a.runModal()
+        guard answer != .alertThirdButtonReturn else { return }
+        store.stop() // sinon la fermeture réécrirait l'historique
+        try? SMAppService.mainApp.unregister()
+        let id = Bundle.main.bundleIdentifier!, app = Bundle.main.bundleURL
+        try? Process.run(URL(fileURLWithPath: "/usr/bin/tccutil"), arguments: ["reset", "Accessibility", id]).waitUntilExit()
+        NSWorkspace.shared.recycle(answer == .alertFirstButtonReturn ? [store.dir, app] : [app]) { [store] _, _ in
+            DispatchQueue.main.async {
+                let left = [app] + (answer == .alertFirstButtonReturn ? [store.dir] : [])
+                let still = left.filter { FileManager.default.fileExists(atPath: $0.path) }
+                if !still.isEmpty {
+                    let b = NSAlert()
+                    b.messageText = String(localized: "Il reste une étape")
+                    b.informativeText = String(localized: "Glissez vous-même dans la corbeille ce que le Finder affiche.")
+                    b.runModal()
+                    NSWorkspace.shared.activateFileViewerSelecting(still)
+                }
+                UserDefaults.standard.removePersistentDomain(forName: id)
+                NSApp.terminate(nil)
+            }
+        }
     }
     @objc private func togglePause() { store.paused.toggle() }
     @objc private func askAccess() { controller.askAccessibility() }

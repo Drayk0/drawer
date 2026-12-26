@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="440" viewBox="0 0 660 440" font-family="Inter, sans-serif" text-anchor="middle">
+  <rect width="660" height="440" fill="#c9ccd1"/>
+  <path d="M288 190h74m-22-22 22 22-22 22" fill="none" stroke="#212429" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>
+  <text x="330" y="360" font-size="13" font-weight="600" fill="#212429">First opening: System Settings › Privacy &amp; Security › Open Anyway</text>
+  <text x="330" y="382" font-size="13" fill="#212429" opacity=".75">Première ouverture : Réglages Système › Confidentialité et sécurité › Ouvrir quand même</text>
+</svg>

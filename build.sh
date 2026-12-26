@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Construit Drawer.app, la signe ; avec --install, remplace celle d'/Applications et la relance.
-# Avec --release : appli pour Intel et Apple Silicon, signée ad hoc, et build/Drawer.zip à joindre à une Release GitHub.
+# Avec --release : appli pour Intel et Apple Silicon, et build/Drawer.zip et build/Drawer.dmg à joindre à une Release GitHub.
 set -euo pipefail
 cd "$(dirname "$0")"
 MODE="${1:-}"
@@ -16,30 +16,35 @@ cp "$BIN" "$APP/Contents/MacOS/"
 cp Info.plist "$APP/Contents/"
 cp -R Resources/*.lproj "$APP/Contents/Resources/"
 
-if [[ ! -f build/Drawer.icns || tools/icon.swift -nt build/Drawer.icns ]]; then
-  swift tools/icon.swift build/icon.png
-  rm -rf build/Drawer.iconset && mkdir build/Drawer.iconset
-  for s in 16 32 128 256 512; do
-    sips -z $s $s build/icon.png --out build/Drawer.iconset/icon_${s}x${s}.png >/dev/null
-    sips -z $((s*2)) $((s*2)) build/icon.png --out build/Drawer.iconset/icon_${s}x${s}@2x.png >/dev/null
-  done
-  iconutil -c icns build/Drawer.iconset -o build/Drawer.icns
-fi
+rm -rf build/Drawer.iconset && mkdir build/Drawer.iconset
+icon() {   # taille, nom : jusqu'à 32 pixels, un dessin plus simple, qui reste lisible
+  local from=icon.png; [[ $1 -gt 32 ]] || from=icon-small.png
+  sips -z $1 $1 docs/$from --out build/Drawer.iconset/icon_$2.png >/dev/null
+}
+for s in 16 32 128 256 512; do
+  icon $s ${s}x${s}
+  icon $((s*2)) ${s}x${s}@2x
+done
+iconutil -c icns build/Drawer.iconset -o build/Drawer.icns
 cp build/Drawer.icns "$APP/Contents/Resources/"
 
 # Signature stable si un certificat « Apple Development » existe (l’accessibilité survit aux mises à jour), sinon ad hoc.
 # (`echo -` n'écrit rien en zsh, et `grep -q` peut faire échouer le tube sous pipefail.)
-# Une version publiée reste ad hoc : un certificat mettrait le nom de son propriétaire dans la signature.
+# Une version publiée est signée par tools/sign.sh : un certificat Apple mettrait le nom de son propriétaire dans la signature.
 ID=-
 if [[ "$MODE" != "--release" ]] && security find-identity -v -p codesigning 2>/dev/null | grep "Apple Development" >/dev/null; then
   ID="Apple Development"
 fi
-codesign --force --options runtime --sign "$ID" "$APP"
+if [[ "$MODE" == "--release" && -f ~/.secrets/apps/signature.p12 ]]; then tools/sign.sh "$APP"
+else codesign --force --options runtime --sign "$ID" "$APP"; fi
 
 if [[ "$MODE" == "--release" ]]; then
   rm -f build/Drawer.zip
   ditto -c -k --keepParent "$APP" build/Drawer.zip
-  echo "build/Drawer.zip prêt."
+  python3 -m venv build/tools
+  build/tools/bin/pip -q --disable-pip-version-check install dmgbuild==1.6.5
+  build/tools/bin/dmgbuild -s tools/dmg.py Drawer build/Drawer.dmg >/dev/null
+  echo "build/Drawer.zip et build/Drawer.dmg prêts."
 fi
 
 if [[ "$MODE" == "--install" ]]; then

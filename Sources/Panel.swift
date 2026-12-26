@@ -219,6 +219,7 @@ final class PanelController: NSObject, NSWindowDelegate {
         model.copy = { [weak self] cs in self?.copy(cs) }
     }
 
+    var isOpen: Bool { panel.isVisible }
     func toggle() { panel.isVisible ? close() : show() }
 
     /// Fermeture voulue (Échap, collage, raccourci) : on rend la main à l'appli d'avant,

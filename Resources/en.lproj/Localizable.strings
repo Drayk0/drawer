@@ -82,3 +82,29 @@
 "Effacer 1 élément ?" = "Delete 1 item?";
 "Effacer" = "Delete";
 "Ce réglage efface tout de suite les plus anciens. Les épinglés sont gardés." = "This deletes the oldest items right away. Pinned items are kept.";
+
+/* Updates, credits, uninstall */
+"Automatiques" = "Automatic";
+"Version %@" = "Version %@";
+"Vérifier maintenant" = "Check Now";
+"Mis à jour en version %@." = "Updated to version %@.";
+"Impossible de vérifier les mises à jour" = "Could not check for updates";
+"Vérifiez votre connexion, puis réessayez." = "Check your connection, then try again.";
+"OK" = "OK";
+"Drawer est à jour" = "Drawer is up to date";
+"Drawer %@ est disponible" = "Drawer %@ is available";
+"Vous avez la version %@. Drawer se relance pour se mettre à jour ; l'historique est gardé." = "You have version %@. Drawer restarts to update; your history is kept.";
+"Mettre à jour" = "Update";
+"Voir les nouveautés" = "See What’s New";
+"Plus tard" = "Later";
+"La mise à jour n'a pas été installée" = "The update was not installed";
+"Rien n'a changé. Vous pouvez la télécharger sur GitHub." = "Nothing has changed. You can download it from GitHub instead.";
+"Ouvrir GitHub" = "Open GitHub";
+"Gratuit et open source, sous licence MIT." = "Free and open source, under the MIT license.";
+"Désinstaller Drawer…" = "Uninstall Drawer…";
+"Désinstaller Drawer ?" = "Uninstall Drawer?";
+"Drawer et ses réglages sont retirés. L'historique part à la corbeille, ou reste sur ce Mac si vous comptez réinstaller Drawer." = "Drawer and its settings are removed. Your history goes to the Trash, or stays on this Mac if you plan to reinstall Drawer.";
+"Tout supprimer" = "Delete Everything";
+"Garder l'historique" = "Keep History";
+"Il reste une étape" = "One step left";
+"Glissez vous-même dans la corbeille ce que le Finder affiche." = "Drag what the Finder shows to the Trash yourself.";

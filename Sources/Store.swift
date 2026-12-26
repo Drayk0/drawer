@@ -64,6 +64,7 @@ final class Store: ObservableObject {
     private var file: URL { dir.appendingPathComponent("items.json") }
     private var lastChange = NSPasteboard.general.changeCount
     private var timer: Timer?
+    private var stopped = false
     private var saveWork: DispatchWorkItem?
     private let disk = DispatchQueue(label: "drawer.save", qos: .utility)
     private var saveFailed = false
@@ -97,6 +98,13 @@ final class Store: ObservableObject {
         let ageTimer = Timer(timeInterval: 600, repeats: true) { [weak self] _ in self?.prune() }
         RunLoop.main.add(ageTimer, forMode: .common)
         prune()
+    }
+
+    /// Avant la désinstallation : plus rien n'est lu ni écrit.
+    func stop() {
+        flush()
+        stopped = true
+        timer?.invalidate()
     }
 
     // MARK: Lecture du presse-papiers
@@ -325,6 +333,7 @@ final class Store: ObservableObject {
     func flush(wait: Bool = true) {
         saveWork?.cancel()
         saveWork = nil
+        guard !stopped else { return }
         let snapshot = clips, file = file
         let job = { [weak self] in
             var failed = false
